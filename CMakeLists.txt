@@ -14,7 +14,16 @@ add_compile_options(-Wall -Wextra -Wpedantic)
 add_library(rocketsim_headers INTERFACE)
 target_include_directories(rocketsim_headers INTERFACE include)
 
+# Main program
+add_executable(rocketsim src/main.cpp)
+target_link_libraries(rocketsim PRIVATE rocketsim_headers)
+
+# Tests
 enable_testing()
 add_executable(test_math tests/test_math.cpp)
 target_link_libraries(test_math PRIVATE rocketsim_headers)
 add_test(NAME math COMMAND test_math)
+
+add_executable(test_dynamics tests/test_dynamics.cpp)
+target_link_libraries(test_dynamics PRIVATE rocketsim_headers)
+add_test(NAME dynamics COMMAND test_dynamics)
