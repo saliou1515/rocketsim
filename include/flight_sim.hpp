@@ -17,6 +17,9 @@ struct Sample {
     double t;
     Vec3 pos, vel;
     double mass, thrust, mach, alphaDeg;
+    Quat att;      // true attitude (body -> world)
+    Vec3 omega;    // true angular velocity (body frame)
+    Vec3 accel;    // average world-frame acceleration over the last log interval
 };
 
 struct FlightResult {
@@ -47,6 +50,7 @@ inline FlightResult simulateFlight(const RocketConfig& cfg, const Motor& motor,
     bool onRail = true, burnoutDone = false;
     double t = 0.0;
     long step = 0;
+    Vec3 velAtLastLog{};
     const long logEvery = std::max(1L, std::lround(fc.logInterval / fc.dt));
 
     while (t < fc.maxTime) {
@@ -92,11 +96,13 @@ inline FlightResult simulateFlight(const RocketConfig& cfg, const Motor& motor,
                 const double c = dot(s.att.rotate({1, 0, 0}), vAir.normalized());
                 alpha = std::acos(std::clamp(c, -1.0, 1.0)) * 180.0 / pi;
             }
-            res.log.push_back({t, s.pos, s.vel, body.mass, motor.thrust(t), mach, alpha});
+            const Vec3 accel = (s.vel - velAtLastLog) / (logEvery * fc.dt);
+            velAtLastLog = s.vel;
+            res.log.push_back({t, s.pos, s.vel, body.mass, motor.thrust(t), mach, alpha,
+                               s.att, s.omega, accel});
         }
 
         if (t > motor.burnTime() && s.vel.z < 0.0) break;  // passed apogee
     }
     return res;
 }
-
