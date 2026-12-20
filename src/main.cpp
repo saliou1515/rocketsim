@@ -1,31 +1,30 @@
-// Part 2 demo: a 1 kg projectile launched at 100 m/s, 45 degrees, gravity only.
-#include "rigid_body.hpp"
-#include <cmath>
+// Part 3: simulate a full powered ascent and write flight.csv
+#include "flight_sim.hpp"
 #include <cstdio>
 
 int main() {
-    const double pi = std::acos(-1.0);
-    const double speed = 100.0, angle = pi / 4.0;
+    RocketConfig rocket;
+    Motor motor = sampleMotor();
+    FlightConfig fc;
 
-    State s;
-    s.vel = {speed * std::cos(angle), 0.0, speed * std::sin(angle)};
+    FlightResult r = simulateFlight(rocket, motor, fc);
 
-    BodyProps body;
-    ForceModel forces = gravityOnly();
+    std::printf("static margin:    %.2f calibers\n", rocket.staticMarginCal());
+    std::printf("total impulse:    %.0f N*s\n", motor.totalImpulse());
+    std::printf("rail exit speed:  %.1f m/s\n", r.railExitSpeed);
+    std::printf("burnout:          t=%.2f s, alt=%.0f m, speed=%.0f m/s\n",
+                r.burnoutTime, r.burnoutAltitude, r.burnoutSpeed);
+    std::printf("max speed:        %.0f m/s (Mach %.2f)\n", r.maxSpeed, r.maxMach);
+    std::printf("apogee:           %.0f m at t=%.1f s\n", r.apogee, r.apogeeTime);
 
-    const double dt = 0.001;
-    double t = 0.0, apex = 0.0;
-    while (s.pos.z >= 0.0) {
-        s = rk4Step(t, s, dt, body, forces);
-        t += dt;
-        if (s.pos.z > apex) apex = s.pos.z;
-    }
-
-    const double rangeExact = speed * speed * std::sin(2 * angle) / kGravity;
-    const double apexExact = std::pow(speed * std::sin(angle), 2) / (2 * kGravity);
-    std::printf("flight time: %.3f s\n", t);
-    std::printf("apex:  sim %.3f m   analytic %.3f m\n", apex, apexExact);
-    std::printf("range: sim %.3f m   analytic %.3f m\n", s.pos.x, rangeExact);
+    std::FILE* f = std::fopen("flight.csv", "w");
+    if (!f) { std::perror("flight.csv"); return 1; }
+    std::fprintf(f, "t,x,y,z,vx,vy,vz,mass,thrust,mach,alpha_deg\n");
+    for (const Sample& s : r.log)
+        std::fprintf(f, "%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.4f,%.2f,%.4f,%.3f\n",
+                     s.t, s.pos.x, s.pos.y, s.pos.z, s.vel.x, s.vel.y, s.vel.z,
+                     s.mass, s.thrust, s.mach, s.alphaDeg);
+    std::fclose(f);
+    std::printf("wrote flight.csv (%zu rows)\n", r.log.size());
     return 0;
 }
-

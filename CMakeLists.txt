@@ -27,3 +27,7 @@ add_test(NAME math COMMAND test_math)
 add_executable(test_dynamics tests/test_dynamics.cpp)
 target_link_libraries(test_dynamics PRIVATE rocketsim_headers)
 add_test(NAME dynamics COMMAND test_dynamics)
+
+add_executable(test_flight tests/test_flight.cpp)
+target_link_libraries(test_flight PRIVATE rocketsim_headers)
+add_test(NAME flight COMMAND test_flight)
