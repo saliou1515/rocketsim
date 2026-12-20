@@ -35,3 +35,10 @@ add_test(NAME flight COMMAND test_flight)
 add_executable(test_estimation tests/test_estimation.cpp)
 target_link_libraries(test_estimation PRIVATE rocketsim_headers)
 add_test(NAME estimation COMMAND test_estimation)
+
+add_executable(montecarlo src/montecarlo.cpp)
+target_link_libraries(montecarlo PRIVATE rocketsim_headers)
+
+add_executable(test_monte_carlo tests/test_monte_carlo.cpp)
+target_link_libraries(test_monte_carlo PRIVATE rocketsim_headers)
+add_test(NAME monte_carlo COMMAND test_monte_carlo)

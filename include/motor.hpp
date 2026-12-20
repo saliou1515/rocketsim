@@ -20,6 +20,14 @@ public:
     double propellantMass() const { return propellantMass_; }
     double exhaustVelocity() const { return total_ / propellantMass_; }
 
+    // Same burn shape with thrust (and propellant) scaled by `factor`: a motor with
+    // a different total impulse but the same exhaust velocity.
+    Motor scaled(double factor) const {
+        std::vector<std::pair<double, double>> c = curve_;
+        for (auto& point : c) point.second *= factor;
+        return Motor(c, propellantMass_ * factor);
+    }
+
     double thrust(double t) const {
         if (t < 0.0 || t >= burnTime()) return 0.0;
         for (size_t i = 1; i < curve_.size(); ++i) {
